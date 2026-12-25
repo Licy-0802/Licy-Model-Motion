@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Licy Model Motion renderer smoke tests</title>
+  <style>
+    canvas {
+      display: block;
+      width: 320px;
+      height: 32px;
+      margin: 8px 0;
+    }
+    body {
+      font: 14px system-ui;
+      margin: 24px;
+    }
+    output {
+      white-space: pre-wrap;
+    }
+  </style>
+  <h1>Renderer smoke tests</h1>
+  <output id="result">Running…</output>
+  <div id="grid"></div>
+  <div id="fixtures"></div>
+  <script src="../src/brand-icons.js"></script>
+  <script src="../src/motion.js"></script>
+  <script>
+    (async function () {
+      const result = document.getElementById("result"),
+        fixtures = document.getElementById("fixtures");
+      let passed = 0;
+      const errors = [],
+        instances = [];
+      const check = (condition, label) => {
+        if (!condition) throw new Error(label);
+        passed++;
+      };
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      window.addEventListener("error", (e) => errors.push(e.message));
+      try {
+        for (const family of LicyModelMotion.providers) {
+          const canvas = document.createElement("canvas");
+          fixtures.append(canvas);
+          const controller = LicyModelMotion.createRenderer({
+            canvas,
+            family,
+            effort: 2,
+          });
+          instances.push(controller);
+          await sleep(100);
+          check(canvas.width > 0 && canvas.height > 0, family + " dimensions");
+          const image = canvas
+            .getContext("2d")
+            .getImageData(0, 0, canvas.width, canvas.height).data;
+          check(
+            image.some((x, i) => i % 4 === 3 && x > 0),
+            family + " nonempty paint",
+          );
+          controller.setEffort(3);
+          controller.setTheme("dark");
+          controller.setSpeed(1.5);
+          controller.pause();
+          controller.resume();
+        }
+        check(
+          !document.querySelector("#grid").children.length,
+          "host grid left alone",
+        );
+        const c = instances[0],
+          canvas = fixtures.firstElementChild;
+        const pixels = () => canvas.toDataURL();
+        c.pause();
+        c.setModel("unknown A");
+        c.setEffort(9);
+        check(canvas.style.getPropertyValue("--pos") === "100%", "upper bound");
+        const first = pixels();
+        await sleep(100);
+        check(first === pixels(), "paused");
+        c.setEffort(-1);
+        check(canvas.style.getPropertyValue("--pos") === "0%", "lower bound");
+        c.setEffort(3);
+        check(first === pixels(), "same style after effort");
+        c.setModel("unknown A");
+        check(first === pixels(), "same model");
+        c.setModel("unknown B");
+        check(first !== pixels(), "new style on model change");
+        c.setModel("GPT", { iconUrl: "" });
+        const dark = pixels();
+        c.setTheme("light");
+        check(dark !== pixels(), "theme repaint");
+        canvas.style.width = "220px";
+        await sleep(120);
+        check(
+          canvas.width === Math.round(220 * Math.min(devicePixelRatio, 2)),
+          "resize while paused",
+        );
+        const frozen = pixels();
+        c.resume();
+        await sleep(180);
+        check(
+          (pixels() === frozen) ===
+            matchMedia("(prefers-reduced-motion: reduce)").matches,
+          "motion preference",
+        );
+        c.setModel("Claude");
+        c.destroy();
+        const cleared = pixels();
+        c.setEffort(2);
+        c.resume();
+        c.setModel("GPT");
+        await sleep(100);
+        check(cleared === pixels(), "no redraw after destroy");
+        check(
+          !canvas
+            .getContext("2d")
+            .getImageData(0, 0, canvas.width, canvas.height)
+            .data.some(Boolean),
+          "destroy clears",
+        );
+        check(errors.length === 0, "no runtime errors");
+        instances.forEach((x) => x.destroy());
+        result.textContent =
+          "PASS — " +
+          passed +
+          " checks; 9 providers, level/theme/model changes and destroy.";
+      } catch (e) {
+        result.textContent = "FAIL — " + e.message + "\n" + errors.join("\n");
+        instances.forEach((x) => x.destroy());
+      }
+    })();
+  </script>
+</html>
