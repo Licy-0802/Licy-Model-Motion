@@ -1,5 +1,7 @@
 # Licy Model Motion
 
+**[在线体验九款动效](https://licy-0802.github.io/Licy-Model-Motion/)**
+
 **为不同 AI 模型打造具有品牌辨识度的推理等级动效。**
 
 一个轻量、独立的 Canvas 视觉组件及其互动展示页。不需要 API Key、不调用模型、无需服务端。

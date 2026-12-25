@@ -1,5 +1,7 @@
 # Licy Model Motion
 
+**[Try the interactive gallery](https://licy-0802.github.io/Licy-Model-Motion/)**
+
 Brand-aware reasoning-effort animations for AI model interfaces. Includes an interactive Canvas gallery and a small embeddable renderer. No API keys, model calls, backend, or external runtime dependencies.
 
 Open `index.html` to try all eight provider styles and the three randomized generic styles. The gallery supports four effort levels, light/dark themes, speed and pause controls. It is a visual component, not an Antigravity installer.
