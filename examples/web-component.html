@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Licy Model Motion · Web Component 示例</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 32px 20px;
+        background: #f7f4ee;
+        color: #241e19;
+        font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      }
+      body.dark { background: #1b1b21; color: #f5f0e9; }
+      main { max-width: 640px; margin: 0 auto; display: grid; gap: 16px; }
+      .card {
+        background: #fffdf9;
+        border: 1px solid #e6dfd5;
+        border-radius: 14px;
+        padding: 18px;
+        display: grid;
+        gap: 12px;
+      }
+      body.dark .card { background: #292930; border-color: #393840; }
+      licy-model-motion { height: 32px; }
+      .bar { display: flex; gap: 8px; flex-wrap: wrap; }
+      button {
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: 1px solid currentColor;
+        border-radius: 8px;
+        padding: 5px 10px;
+        cursor: pointer;
+        opacity: 0.85;
+      }
+      small { opacity: 0.72; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>&lt;licy-model-motion&gt; 声明式接入示例</h1>
+      <section class="card">
+        <label>Claude · effort=high</label>
+        <licy-model-motion id="el-main" model="claude-3.7-sonnet" effort="high" theme="light"></licy-model-motion>
+        <div class="bar">
+          <button type="button" data-model="gemini-2.5-pro">Gemini</button>
+          <button type="button" data-model="gpt-4o">GPT</button>
+          <button type="button" data-model="deepseek-r1">DeepSeek</button>
+          <button type="button" data-model="qwen3-max">Qwen</button>
+          <button type="button" data-effort="0">Low</button>
+          <button type="button" data-effort="3">XHigh</button>
+          <button type="button" id="btn-theme">切换深浅色</button>
+        </div>
+        <small id="status"></small>
+      </section>
+    </main>
+
+    <script src="../src/brand-icons.js"></script>
+    <script src="../src/motion.js"></script>
+    <script src="../src/element.js"></script>
+    <script>
+      const el = document.getElementById("el-main");
+      const status = document.getElementById("status");
+      function refresh() {
+        const s = el.getState();
+        status.textContent = s ? `family=${s.family} effort=${s.effortLabel} theme=${s.resolvedTheme}` : "unmounted";
+      }
+      document.querySelectorAll("[data-model]").forEach((b) => {
+        b.onclick = () => { el.setModel(b.dataset.model); refresh(); };
+      });
+      document.querySelectorAll("[data-effort]").forEach((b) => {
+        b.onclick = () => { el.setEffort(b.dataset.effort); refresh(); };
+      });
+      document.getElementById("btn-theme").onclick = () => {
+        const dark = document.body.classList.toggle("dark");
+        el.setTheme(dark ? "dark" : "light");
+        refresh();
+      };
+      refresh();
+    </script>
+  </body>
+</html>

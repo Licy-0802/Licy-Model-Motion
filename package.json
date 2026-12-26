@@ -1,0 +1,41 @@
+{
+  "name": "licy-model-motion",
+  "version": "1.1.0",
+  "description": "Zero-dependency brand-aware Canvas reasoning-effort animations for AI model interfaces",
+  "license": "MIT",
+  "main": "./src/motion.js",
+  "module": "./src/index.mjs",
+  "types": "./types/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Licy-0802/Licy-Model-Motion.git"
+  },
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.mjs",
+      "require": "./src/motion.js",
+      "default": "./src/motion.js"
+    },
+    "./icons": "./src/brand-icons.js",
+    "./element": "./src/element.js",
+    "./styles.css": "./src/styles.css"
+  },
+  "files": [
+    "src/motion.js",
+    "src/brand-icons.js",
+    "src/index.mjs",
+    "src/element.js",
+    "src/styles.css",
+    "types/index.d.ts",
+    "LICENSE",
+    "licenses",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md",
+    "README.en.md"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser-smoke.mjs"
+  }
+}

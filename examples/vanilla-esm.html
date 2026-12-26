@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Licy Model Motion · 原生集成示例</title>
+    <style>
+      :root {
+        --bg: #f6f4f0;
+        --card: #fffdf9;
+        --ink: #231e1a;
+        --muted: #6f665e;
+        --line: #e4ddd3;
+        --accent: #2869d8;
+      }
+      body.dark {
+        --bg: #1b1b21;
+        --card: #27272e;
+        --ink: #f3eee7;
+        --muted: #a6a0a8;
+        --line: #3a3942;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 32px 20px;
+        background: var(--bg);
+        color: var(--ink);
+        font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      }
+      main { max-width: 680px; margin: 0 auto; }
+      h1 { font-size: 22px; margin: 0 0 6px; }
+      p { color: var(--muted); margin: 0 0 20px; }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px;
+        display: grid;
+        gap: 16px;
+      }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      input[type="text"], select, button {
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 11px;
+      }
+      input[type="text"] { flex: 1; min-width: 200px; }
+      button { cursor: pointer; }
+      .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+      .chips button { font-size: 12px; padding: 4px 9px; }
+      .rail {
+        position: relative;
+        height: 32px;
+        border-radius: 99px;
+        background: color-mix(in srgb, var(--line) 65%, transparent);
+      }
+      .rail canvas { display: block; width: 100%; height: 100%; }
+      .thumb {
+        position: absolute;
+        top: 50%;
+        left: var(--pos, 66.6%);
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        border: 1px solid rgba(0, 0, 0, 0.22);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      .knob-track {
+        position: absolute;
+        inset: 0 15px;
+        pointer-events: none;
+      }
+      .rail input[type="range"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        cursor: pointer;
+      }
+      .meta {
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .badge {
+        color: var(--accent);
+        font-weight: 650;
+      }
+      code {
+        background: color-mix(in srgb, var(--line) 55%, transparent);
+        padding: 1px 6px;
+        border-radius: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Licy Model Motion · 真实模型 ID 自动匹配示例</h1>
+      <p>直接输入任意模型 API ID（如 <code>claude-3.7-sonnet</code>、<code>deepseek-r1</code>），自动识别品牌配色并联动 <code>--pos</code> 与滑块。</p>
+
+      <section class="panel" id="host">
+        <div class="row">
+          <input id="model-input" type="text" value="gemini-2.5-pro" placeholder="输入模型 ID，如 gpt-4o / qwen3-max / my-local-llm" />
+          <select id="theme-select" aria-label="主题">
+            <option value="light">浅色</option>
+            <option value="dark">深色</option>
+            <option value="auto">跟随系统</option>
+          </select>
+          <button id="toggle-pause" type="button">暂停</button>
+        </div>
+
+        <div class="chips" id="presets"></div>
+
+        <div class="rail">
+          <canvas id="effort-canvas"></canvas>
+          <div class="knob-track"><div class="thumb"></div></div>
+          <input id="effort-range" type="range" min="0" max="3" step="1" value="2" aria-label="推理强度" />
+        </div>
+
+        <div class="meta">
+          <span>匹配系列：<strong class="badge" id="out-family">-</strong>（<code id="out-kind">-</code>）</span>
+          <span>档位：<strong id="out-effort">-</strong></span>
+          <span>主题：<code id="out-theme">-</code></span>
+        </div>
+      </section>
+    </main>
+
+    <script src="../src/brand-icons.js"></script>
+    <script src="../src/motion.js"></script>
+    <script>
+      const host = document.getElementById("host");
+      const canvas = document.getElementById("effort-canvas");
+      const modelInput = document.getElementById("model-input");
+      const range = document.getElementById("effort-range");
+      const themeSelect = document.getElementById("theme-select");
+      const pauseBtn = document.getElementById("toggle-pause");
+      const presets = document.getElementById("presets");
+
+      const motion = LicyModelMotion.createRenderer({
+        canvas,
+        host,
+        family: modelInput.value,
+        effort: Number(range.value),
+        theme: themeSelect.value,
+        ariaLabel: "模型推理强度动效",
+      });
+
+      function syncMeta() {
+        const s = motion.getState();
+        host.style.setProperty("--accent", s.accent);
+        document.body.classList.toggle("dark", s.resolvedTheme === "dark");
+        document.getElementById("out-family").textContent = s.family;
+        document.getElementById("out-kind").textContent = s.kind;
+        document.getElementById("out-effort").textContent = `${s.effortLabel} (${s.effort})`;
+        document.getElementById("out-theme").textContent = `${s.theme} -> ${s.resolvedTheme}`;
+      }
+
+      const samples = [
+        "gemini-2.5-pro",
+        "gpt-4o",
+        "o3-mini",
+        "claude-3.7-sonnet",
+        "deepseek-r1",
+        "qwen3-max",
+        "glm-4.5",
+        "minimax-m1",
+        "grok-3",
+        "my-custom-llama",
+      ];
+      for (const id of samples) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = id;
+        b.onclick = () => {
+          modelInput.value = id;
+          motion.setModel(id);
+          syncMeta();
+        };
+        presets.append(b);
+      }
+
+      modelInput.addEventListener("input", () => {
+        motion.setModel(modelInput.value);
+        syncMeta();
+      });
+      range.addEventListener("input", () => {
+        motion.setEffort(Number(range.value));
+        syncMeta();
+      });
+      themeSelect.addEventListener("change", () => {
+        motion.setTheme(themeSelect.value);
+        syncMeta();
+      });
+      pauseBtn.addEventListener("click", () => {
+        const paused = motion.getState().paused;
+        if (paused) motion.resume();
+        else motion.pause();
+        pauseBtn.textContent = motion.getState().paused ? "恢复" : "暂停";
+      });
+
+      window.__mmExample = { motion, syncMeta };
+      syncMeta();
+    </script>
+  </body>
+</html>
